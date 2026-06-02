@@ -23,7 +23,10 @@ const COMPETITIONS = [
 /* ── Bangladesh Time ── */
 const toBD = (utcStr) => {
   if (!utcStr) return { time:"—", date:"—", full:"—" };
-  const bd = new Date(new Date(utcStr).getTime() + 6 * 3600000);
+  // Parse as UTC then add exactly +6h offset
+  const utcMs = Date.parse(utcStr);
+  const bdMs  = utcMs + 6 * 3600 * 1000;
+  const bd    = new Date(bdMs);
   const days   = ["রবি","সোম","মঙ্গল","বুধ","বৃহস্পতি","শুক্র","শনি"];
   const months = ["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"];
   const h = bd.getUTCHours(), m = bd.getUTCMinutes();
@@ -750,31 +753,326 @@ const WC_FIXTURES = [
   {id:68,utcDate:"2026-07-19T22:00:00Z",t1:"ফাইনাল ১",f1:"🏆",t2:"ফাইনাল ২",f2:"🏆",venue:"MetLife Stadium, NJ",group:"ফাইনাল"},
 ];
 
+// pos: GK=গোলরক্ষক, DF=রক্ষণ, MF=মিডফিল্ড, FW=আক্রমণ
+const mkSquad=(gk,df,mf,fw)=>[
+  ...gk.map(([n,c])=>({n,c,pos:"GK"})),
+  ...df.map(([n,c])=>({n,c,pos:"DF"})),
+  ...mf.map(([n,c])=>({n,c,pos:"MF"})),
+  ...fw.map(([n,c])=>({n,c,pos:"FW"})),
+];
+
 const WC_TEAMS = [
-  {name:"মেক্সিকো",en:"Mexico",flag:"🇲🇽",group:"A"},{name:"দ. আফ্রিকা",en:"South Africa",flag:"🇿🇦",group:"A"},
-  {name:"কোরিয়া",en:"South Korea",flag:"🇰🇷",group:"A"},{name:"চেকিয়া",en:"Czech Republic",flag:"🇨🇿",group:"A"},
-  {name:"কানাডা",en:"Canada",flag:"🇨🇦",group:"B"},{name:"সুইজারল্যান্ড",en:"Switzerland",flag:"🇨🇭",group:"B"},
-  {name:"কাতার",en:"Qatar",flag:"🇶🇦",group:"B"},{name:"বসনিয়া",en:"Bosnia",flag:"🇧🇦",group:"B"},
-  {name:"ব্রাজিল",en:"Brazil",flag:"🇧🇷",group:"C"},{name:"মরক্কো",en:"Morocco",flag:"🇲🇦",group:"C"},
-  {name:"হাইতি",en:"Haiti",flag:"🇭🇹",group:"C"},{name:"স্কটল্যান্ড",en:"Scotland",flag:"🏴󠁧󠁢󠁳󠁣󠁴󠁿",group:"C"},
-  {name:"যুক্তরাষ্ট্র",en:"USA",flag:"🇺🇸",group:"D"},{name:"প্যারাগুয়ে",en:"Paraguay",flag:"🇵🇾",group:"D"},
-  {name:"অস্ট্রেলিয়া",en:"Australia",flag:"🇦🇺",group:"D"},{name:"তুর্কিয়ে",en:"Turkey",flag:"🇹🇷",group:"D"},
-  {name:"জার্মানি",en:"Germany",flag:"🇩🇪",group:"E"},{name:"কুরাসাও",en:"Curaçao",flag:"🇨🇼",group:"E"},
-  {name:"কোত দিভোয়ার",en:"Ivory Coast",flag:"🇨🇮",group:"E"},{name:"ইকুয়েডর",en:"Ecuador",flag:"🇪🇨",group:"E"},
-  {name:"নেদারল্যান্ডস",en:"Netherlands",flag:"🇳🇱",group:"F"},{name:"জাপান",en:"Japan",flag:"🇯🇵",group:"F"},
-  {name:"তিউনিসিয়া",en:"Tunisia",flag:"🇹🇳",group:"F"},{name:"সুইডেন",en:"Sweden",flag:"🇸🇪",group:"F"},
-  {name:"বেলজিয়াম",en:"Belgium",flag:"🇧🇪",group:"G"},{name:"মিশর",en:"Egypt",flag:"🇪🇬",group:"G"},
-  {name:"ইরান",en:"Iran",flag:"🇮🇷",group:"G"},{name:"নিউজিল্যান্ড",en:"New Zealand",flag:"🇳🇿",group:"G"},
-  {name:"স্পেন",en:"Spain",flag:"🇪🇸",group:"H"},{name:"কেপ ভার্দে",en:"Cape Verde",flag:"🇨🇻",group:"H"},
-  {name:"সৌদি আরব",en:"Saudi Arabia",flag:"🇸🇦",group:"H"},{name:"উরুগুয়ে",en:"Uruguay",flag:"🇺🇾",group:"H"},
-  {name:"ফ্রান্স",en:"France",flag:"🇫🇷",group:"I"},{name:"সেনেগাল",en:"Senegal",flag:"🇸🇳",group:"I"},
-  {name:"নরওয়ে",en:"Norway",flag:"🇳🇴",group:"I"},{name:"ইরাক",en:"Iraq",flag:"🇮🇶",group:"I"},
-  {name:"আর্জেন্টিনা",en:"Argentina",flag:"🇦🇷",group:"J"},{name:"আলজেরিয়া",en:"Algeria",flag:"🇩🇿",group:"J"},
-  {name:"অস্ট্রিয়া",en:"Austria",flag:"🇦🇹",group:"J"},{name:"জর্ডান",en:"Jordan",flag:"🇯🇴",group:"J"},
-  {name:"পর্তুগাল",en:"Portugal",flag:"🇵🇹",group:"K"},{name:"উজবেকিস্তান",en:"Uzbekistan",flag:"🇺🇿",group:"K"},
-  {name:"কলম্বিয়া",en:"Colombia",flag:"🇨🇴",group:"K"},{name:"কঙ্গো DR",en:"DR Congo",flag:"🇨🇩",group:"K"},
-  {name:"ইংল্যান্ড",en:"England",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",group:"L"},{name:"ক্রোয়েশিয়া",en:"Croatia",flag:"🇭🇷",group:"L"},
-  {name:"ঘানা",en:"Ghana",flag:"🇬🇭",group:"L"},{name:"পানামা",en:"Panama",flag:"🇵🇦",group:"L"},
+  // ── GROUP A ──
+  {name:"মেক্সিকো",en:"Mexico",flag:"🇲🇽",group:"A",squad:mkSquad(
+    [["G. Ochoa","Cruz Azul"],["R. Cota","León"],["C. Acevedo","Colorado Rapids"]],
+    [["J. Sánchez","Atlético Madrid"],["C. Montes","Espanyol"],["H. Moreno","Tigres"],["Ó. Jiménez","Fulham"],["J. Gallardo","León"],["E. Álvarez","Leeds"],["J. Vázquez","Tigres"]],
+    [["E. Herrera","Al-Shabab"],["A. Guardado","Betis"],["C. Rodríguez","Tigres"],["O. Pineda","Seattle Sounders"],["Ó. Rivas","Huesca"],["L. Romo","Cruz Azul"],["F. Antuna","Cruz Azul"]],
+    [["H. Lozano","PSV"],["R. Jiménez","Fulham"],["J. Macías","Guadalajara"],["A. Vega","Chivas"],["J. Corona","Sevilla"],["S. Giménez","Feyenoord"]]
+  )},
+  {name:"দ. আফ্রিকা",en:"South Africa",flag:"🇿🇦",group:"A",squad:mkSquad(
+    [["R. Williams","Kaizer Chiefs"],["B. Mothwa","AmaZulu"],["H. Hlatshwayo","SuperSport"]],
+    [["L. Sesimani","Pirates"],["T. Mathoho","Kaizer Chiefs"],["S. Modiba","SuperSport"],["T. Xulu","Mamelodi"],["E. Mobbie","Kaizer Chiefs"],["S. Hlanti","Kaizer Chiefs"],["T. Mthethwa","AmaZulu"]],
+    [["T. Tau","Brighton"],["K. Dolly","Kaizer Chiefs"],["S. Monyane","Orlando Pirates"],["S. Masebe","Mamelodi"],["E. Zungu","Mamelodi"],["Y. Fortune","Mamelodi"],["G. Mobbie","AmaZulu"]],
+    [["P. Mahlangu","Al-Ahli"],["L. Mbethe","Mamelodi"],["V. Letsoalo","Kaizer Chiefs"],["E. Sebe","SuperSport"],["J. Mhlongo","AmaZulu"],["P. Motsepe","SuperSport"]]
+  )},
+  {name:"কোরিয়া",en:"South Korea",flag:"🇰🇷",group:"A",squad:mkSquad(
+    [["Seung-gyu Kim","Ulsan"],["Hyun-woo Jo","Daegu"],["Bum-keun Song","Jeonbuk"]],
+    [["Min-jae Kim","Bayern Munich"],["Young-gwon Kim","Ulsan"],["Jin-su Kim","Jeonbuk"],["Tae-hwan Moon","Al-Hilal"],["Kyung-won Kwon","Girondin"],["Hyun-jun Suk","Ulsan"],["Yong Lee","Ulsan"]],
+    [["Heung-min Son","Tottenham"],["Jae-sung Lee","Mainz"],["Woo-young Jung","Al-Nassr"],["In-beom Hwang","Yokohama"],["Seong-jin Oh","Gimcheon"],["Jun-ho Oh","Metz"],["Sung-yueng Ki","Retired"]],
+    [["Ui-jo Hwang","Nottm Forest"],["Min-hyuk Cho","Zenit"],["Seung-ho Paik","Jeonbuk"],["Gue-sung Cho","Celtic"],["Chang-hoon Kwon","Ulsan"],["Jae-hyun Cho","Al-Duhail"]]
+  )},
+  {name:"চেকিয়া",en:"Czech Republic",flag:"🇨🇿",group:"A",squad:mkSquad(
+    [["T. Vaclík","Olympiacos"],["J. Staněk","Fiorentina"],["M. Heča","Viktoria Plzeň"]],
+    [["T. Souček","West Ham"],["D. Zima","Torino"],["L. Holeš","Slavia Praha"],["P. Kadeřábek","Hoffenheim"],["M. Civancic","Slavia Praha"],["O. Čelůstka","Antalyaspor"],["J. Vindra","Slavia Praha"]],
+    [["A. Barák","Fiorentina"],["V. Sadílek","Twente"],["M. Jankto","Sparta Praha"],["L. Provod","Slavia Praha"],["M. Charát","Plzeň"],["T. Červ","Slavia Praha"],["D. Jurásek","Hamburger SV"]],
+    [["P. Schick","Bayer Leverkusen"],["M. Kuchta","Slavia Praha"],["A. Hlozek","Bayer Leverkusen"],["L. Chytil","Leipzig"],["O. Lingr","Fiorentina"],["V. Sykora","Slavia Praha"]]
+  )},
+
+  // ── GROUP B ──
+  {name:"কানাডা",en:"Canada",flag:"🇨🇦",group:"B",squad:mkSquad(
+    [["M. Crepeau","MLS"],["J. St. Clair","Charlotte FC"],["T. Henry","Impact"]],
+    [["A. Davies","Bayern Munich"],["K. Miller","Rangers"],["S. Vitoria","Anderlecht"],["D. Cornelius","Atlanta Utd"],["J. Buchanan","Club Brugge"],["C. Hutton","Motherwell"],["N. Adekugbe","Hatayspor"]],
+    [["J. David","Lille"],["T. Aribo","Southampton"],["S. Hoilett","Reading"],["A. Laryea","Toronto FC"],["J. Osorio","Toronto FC"],["I. Koné","Strasbourg"],["R. Tabla","Impact"]],
+    [["C. Larin","Valladolid"],["T. Ayo","Vancouver"],["L. Cavallini","TFC"],["D. Eustáquio","Porto"],["L. Godinho","Chicago Fire"],["J. Hamilton","Kansas City"]]
+  )},
+  {name:"সুইজারল্যান্ড",en:"Switzerland",flag:"🇨🇭",group:"B",squad:mkSquad(
+    [["Y. Sommer","Inter Milan"],["P. Mvogo","Lorient"],["F. Racioppi","FCZ"]],
+    [["M. Akanji","Man City"],["R. Rodríguez","PSG"],["E. Elvedi","Borussia MG"],["F. Schär","Newcastle"],["S. Stergiou","St. Gallen"],["S. Lotomba","Nice"],["J. Stergiou","Sion"]],
+    [["G. Xhaka","Bayer Leverkusen"],["D. Zakaria","Juventus"],["R. Freuler","Nottm Forest"],["X. Shaqiri","Chicago Fire"],["M. Vargas","Augsburg"],["V. Okonkwo","Lugano"],["B. Sow","Eintracht"]],
+    [["B. Embolo","Monaco"],["H. Seferović","Benfica"],["N. Okafor","RB Leipzig"],["R. Steffen","Middlesbrough"],["Z. Amdouni","Burnley"],["J. Jashari","Club Brugge"]]
+  )},
+  {name:"কাতার",en:"Qatar",flag:"🇶🇦",group:"B",squad:mkSquad(
+    [["M. Al-Sheeb","Al-Sadd"],["Y. Hassan","Al-Gharafa"],["A. Al-Rawi","Al-Sadd"]],
+    [["Pedro Miguel","Al-Duhail"],["T. Salman","Al-Ahli"],["B. Khoukhi","Al-Sadd"],["H. Hatim","Al-Sadd"],["M. Waheed","Al-Arabi"],["A. Salmin","Al-Wakrah"],["K. Al-Ahrak","Al-Rayyan"]],
+    [["Akram Afif","Al-Sadd"],["H. Al-Haydos","Al-Sadd"],["A. Boudiaf","Al-Duhail"],["K. Moein","Al-Gharafa"],["M. Asad","Al-Sadd"],["J. Al-Madibo","Al-Duhail"],["A. Hatem","Al-Duhail"]],
+    [["A. Almoez","Al-Duhail"],["H. Al-Ahrak","Al-Shamal"],["M. Muntari","Al-Duhail"],["Y. Al-Rawi","Al-Shamal"],["F. Almutaz","Al-Duhail"],["F. Musa","Al-Arabi"]]
+  )},
+  {name:"বসনিয়া",en:"Bosnia",flag:"🇧🇦",group:"B",squad:mkSquad(
+    [["I. Pirić","Sarajevo"],["A. Sehić","Kasımpaşa"],["H. Mulaosmanović","Göztepe"]],
+    [["S. Kolašinac","Marseille"],["E. Šunjić","Dynamo Dresden"],["G. Bevab","Al-Tai"],["D. Žunić","Olympiacos"],["M. Kvrzić","Hannover"],["A. Šehi","Fortuna Düsseldorf"],["H. Tahirović","Ajax"]],
+    [["M. Pjanić","Sharjah"],["G. Cimirot","Standard Liège"],["D. Višća","Istanbul Başakşehir"],["S. Rostić","Partizan"],["S. Reljić","Admira"],["N. Hujdurović","Velez"],["E. Džeko","Fenerbahçe"]],
+    [["E. Džeko","Fenerbahçe"],["E. Husić","Čukarički"],["I. Šunjić","Dinamo Zagreb"],["A. Muharemović","Sarpsborg"],["M. Husejinović","Borac"],["B. Dedić","Sturm Graz"]]
+  )},
+
+  // ── GROUP C ──
+  {name:"ব্রাজিল",en:"Brazil",flag:"🇧🇷",group:"C",squad:mkSquad(
+    [["Alisson","Liverpool"],["Ederson","Man City"],["Weverton","Palmeiras"]],
+    [["Danilo","Juventus"],["Éder Militão","Real Madrid"],["Marquinhos","PSG"],["Thiago Silva","Chelsea"],["Alex Sandro","Juventus"],["Alex Telles","Sevilla"],["Bremer","Juventus"]],
+    [["Casemiro","Man Utd"],["Lucas Paquetá","West Ham"],["Fabinho","Al-Ittihad"],["Bruno Guimarães","Newcastle"],["Éverton Ribeiro","Flamengo"],["Gerson","Flamengo"],["Raphinha","Barcelona"]],
+    [["Neymar","Al-Hilal"],["Vinicius Jr","Real Madrid"],["Rodrygo","Real Madrid"],["Antony","Man Utd"],["Gabriel Martinelli","Arsenal"],["Gabriel Jesus","Arsenal"]]
+  )},
+  {name:"মরক্কো",en:"Morocco",flag:"🇲🇦",group:"C",squad:mkSquad(
+    [["Y. Bono","Sevilla"],["M. Tagnaouti","Wydad"],["A. Zenata","Raja"]],
+    [["A. Hakimi","PSG"],["R. Saiss","Besiktas"],["N. Aguerd","West Ham"],["A. Masina","Udinese"],["B. Bounou","Al-Hilal"],["Y. Laabi","Wydad"],["I. Attiyat-Allah","Wydad"]],
+    [["S. Amrabat","Man Utd"],["I. Ounahi","Marseille"],["A. Onana","Everton"],["N. Ziyech","Galatasaray"],["A. Ezzalzouli","Real Betis"],["B. Leklaa","Wydad"],["F. Benhaddou","Stade Marocain"]],
+    [["Y. En-Nesyri","Fenerbahçe"],["A. Sabiri","Sampdoria"],["A. Harit","Marseille"],["I. Sahraoui","Lillestrom"],["B. En-Nesyri","Málaga"],["Y. Jabrane","Wydad"]]
+  )},
+  {name:"হাইতি",en:"Haiti",flag:"🇭🇹",group:"C",squad:mkSquad(
+    [["J. Charles","Progrès"],["D. Anglade","Impact"],["O. Décembre","Violette"]],
+    [["R. Phélissaint","Impact"],["O. Delva","SV Wehen"],["P. Cernier","FC Dallas"],["C. Borgella","Progrès"],["S. Jean-Baptiste","Cleveland"],["R. Pierre","NY Red Bulls"],["J. Désirant","Cavalier"]],
+    [["J. Pierre","Austin FC"],["K. Laventure","Charlotte"],["C. Bazile","Nashville"],["Y. Coquelin","Houston Dynamo"],["J. André","Cavalier"],["J. Julmice","Guingamp"],["M. Sauveur","Violette"]],
+    [["D. Cantave","Cavalier"],["N. Pierre","Racing Club Haiti"],["J. Germain","Impact"],["S. Ríos","Progrès"],["G. Hyppolite","Cavalier"],["J. Belfort","Austin FC"]]
+  )},
+  {name:"স্কটল্যান্ড",en:"Scotland",flag:"🏴󠁧󠁢󠁳󠁣󠁴󠁿",group:"C",squad:mkSquad(
+    [["A. Gunn","Southampton"],["C. Gordon","Hearts"],["Z. Marshall","QPR"]],
+    [["A. Robertson","Liverpool"],["G. Hanley","Norwich"],["K. Tierney","Real Sociedad"],["J. Hendry","Al-Ettifaq"],["L. Taylor","Sheffield Utd"],["D. Snodgrass","Rangers"],["S. McKenna","Forest"]],
+    [["S. McTominay","Man Utd"],["C. McGregor","Celtic"],["R. Christie","Bournemouth"],["B. Gilmour","Brighton"],["J. McGinn","Aston Villa"],["S. Turnbull","Celtic"],["L. Ferguson","Benfica"]],
+    [["L. Dykes","QPR"],["C. Adams","Southampton"],["K. Nisbet","Hibernian"],["S. McKenna","Forest"],["A. Considine","Aberdeen"],["L. Ferguson","Benfica"]]
+  )},
+
+  // ── GROUP D ──
+  {name:"যুক্তরাষ্ট্র",en:"USA",flag:"🇺🇸",group:"D",squad:mkSquad(
+    [["M. Turner","Arsenal"],["Z. Steffen","Middlesbrough"],["E. Horvath","Club Brugge"]],
+    [["S. Dest","AC Milan"],["C. Richards","Crystal Palace"],["M. Ream","Fulham"],["A. Carter-Vickers","Celtic"],["A. Robinson","Fulham"],["J. Scally","Borussia MG"],["D. Moore","Leeds"]],
+    [["W. McKennie","Juventus"],["T. Adams","Arsenal"],["Y. Musah","Valencia"],["C. Pulisic","Chelsea"],["G. Reyna","Dortmund"],["B. Aaronson","Leeds"],["L. Acosta","Colorado"]],
+    [["J. Sargent","Werder Bremen"],["R. Weah","Juventus"],["F. Adu","Orlando City"],["J. Ferreira","Dallas"],["A. Pepi","Groningen"],["H. Gressel","Portland"]]
+  )},
+  {name:"প্যারাগুয়ে",en:"Paraguay",flag:"🇵🇾",group:"D",squad:mkSquad(
+    [["A. Silva","Olimpia"],["G. Arias","Junior"],["D. Codina","Guaraní"]],
+    [["F. Balbuena","Wolverhampton"],["G. Villalba","Olimpia"],["J. Alonso","Cerro Porteño"],["R. Rojas","River Plate"],["P. Gómez","Olimpia"],["O. Romero","Olimpia"],["R. Espinoza","Seattle"]],
+    [["M. Almiron","Newcastle"],["D. Villasanti","Guaraní"],["A. Kaku","Red Bulls"],["R. Sanabria","Torino"],["J. Enciso","Brighton"],["O. Alderete","Valencia"],["J. Medina","Club Brugge"]],
+    [["Óscar Romero","Independiente"],["A. Sanabria","Torino"],["R. Cardozo","Olimpia"],["B. Valiente","Olimpia"],["J. Presentado","Guaraní"],["C. Segovia","LDU Quito"]]
+  )},
+  {name:"অস্ট্রেলিয়া",en:"Australia",flag:"🇦🇺",group:"D",squad:mkSquad(
+    [["M. Ryan","Real Sociedad"],["D. Vukovic","Genk"],["J. Redmayne","Sydney FC"]],
+    [["M. Atkinson","Wellington"],["H. Souttar","Stoke City"],["K. Rowles","Hearts"],["M. Degenek","Columbus"],["N. D'Agostino","Melbourne City"],["A. Elsey","Girona"],["R. Strain","Brisbane"]],
+    [["A. Hrustic","Hellas Verona"],["M. Leckie","Melbourne City"],["J. Irvine","Everton"],["R. McGree","Middlesbrough"],["C. Goodwin","Adelaide"],["K. Zullo","Melbourne Victory"],["B. Wright","Ipswich Town"]],
+    [["M. Duke","Al-Wahda"],["M. Boyle","Hibernian"],["R. Baccus","St. Johnstone"],["J. Nisbet","Hibs"],["C. Cavallo","Brisbane"],["T. Nabbout","Urawa Red"]]
+  )},
+  {name:"তুর্কিয়ে",en:"Turkey",flag:"🇹🇷",group:"D",squad:mkSquad(
+    [["Altay Bayındır","Man Utd"],["Mert Günok","Beşiktaş"],["Uğurcan Çakır","Trabzonspor"]],
+    [["Zeki Çelik","Roma"],["Merih Demiral","Al-Qadsiah"],["Abdülkerim Bardakçı","Galatasaray"],["Ferdi Kadıoğlu","Brighton"],["Samet Akaydın","Fenerbahçe"],["Mert Müldür","Udinese"],["Çağlar Söyüncü","Atlético"]],
+    [["Hakan Çalhanoğlu","Inter Milan"],["Salih Özcan","Dortmund"],["Kaan Ayhan","Galatasaray"],["Arda Güler","Real Madrid"],["Kerem Aktürkoğlu","Galatasaray"],["Orkun Kökçü","Benfica"],["Barış Alper Yılmaz","Galatasaray"]],
+    [["Burak Yılmaz","Karagümrük"],["Serdar Dursun","Darmstadt"],["Cenk Tosun","Beşiktaş"],["Yusuf Yazıcı","LOSC Lille"],["Kenan Yıldız","Juventus"],["Güven Yalçın","Süper Lig"]]
+  )},
+
+  // ── GROUP E ──
+  {name:"জার্মানি",en:"Germany",flag:"🇩🇪",group:"E",squad:mkSquad(
+    [["Manuel Neuer","Bayern Munich"],["Marc-André ter Stegen","Barcelona"],["Kevin Trapp","Eintracht"]],
+    [["Joshua Kimmich","Bayern Munich"],["Antonio Rüdiger","Real Madrid"],["Matthias Ginter","Freiburg"],["David Raum","Leipzig"],["Nico Schlotterbeck","Dortmund"],["Thilo Kehrer","Monaco"],["Benjamin Henrichs","Leipzig"]],
+    [["İlkay Gündoğan","Barcelona"],["Leon Goretzka","Bayern Munich"],["Kai Havertz","Arsenal"],["Leroy Sané","Bayern Munich"],["Jonas Hofmann","Bayern Munich"],["Jamal Musiala","Bayern Munich"],["Florian Wirtz","Bayer Leverkusen"]],
+    [["Thomas Müller","Bayern Munich"],["Serge Gnabry","Bayern Munich"],["Niclas Füllkrug","Dortmund"],["Timo Werner","Spurs"],["Karim Adeyemi","Dortmund"],["Kevin Schade","Brentford"]]
+  )},
+  {name:"কুরাসাও",en:"Curaçao",flag:"🇨🇼",group:"E",squad:mkSquad(
+    [["E. Mulder","Sparta Rotterdam"],["J. Hato","Ajax"],["D. Lia","SC Curacao"]],
+    [["R. Snijders","Feyenoord"],["C. Davelaar","Hibernian"],["V. van den Berg","Preston"],["E. Botteghin","Rotterdam"],["J. Flemming","Sparta"],["E. Wuytens","Antwerp"],["K. van Breda","Den Bosch"]],
+    [["J. Clasie","Club Brugge"],["Q. Promes","Spartak Moscow"],["L. Fer","Feyenoord"],["I. Seedorf","AC Milan"],["R. Janssen","Spurs"],["J. Boetius","Leipzig"],["E. Slory","NEC"]],
+    [["P. Overmars","SBV Excelsior"],["M. Martina","Stoke City"],["C. Bacuna","Rangers"],["J. Bacuna","Huddersfield"],["K. Pinas","Almere City"],["R. Brouwers","Sparta Rotterdam"]]
+  )},
+  {name:"কোত দিভোয়ার",en:"Ivory Coast",flag:"🇨🇮",group:"E",squad:mkSquad(
+    [["Y. Fofana","LOSC"],["G. Sangare","Strasbourg"],["A. Ouattara","Stade d'Abidjan"]],
+    [["S. Aurier","Villarreal"],["W. Bailly","Man Utd"],["E. Diallo","Lens"],["A. Gosso","Stade Abidjan"],["B. Coulibaly","Nantes"],["H. Ahii","Rennes"],["S. Bah","Strasbourg"]],
+    [["F. Kessié","Barcelona"],["J. Gradel","Sivasspor"],["G. Zaha","Crystal Palace"],["I. Sangaré","PSV"],["J. Koné","SC Freiburg"],["S. Fofana","Leicester"],["C. Bamba","Luton"]],
+    [["S. Haller","Ajax"],["N. Pépé","Arsenal"],["G. Zaha","Crystal Palace"],["I. Koné","Shakhtar"],["A. Diallo","Arsenal"],["W. Zaha","Galatasaray"]]
+  )},
+  {name:"ইকুয়েডর",en:"Ecuador",flag:"🇪🇨",group:"E",squad:mkSquad(
+    [["A. Domínguez","Independiente"],["H. Galíndez","Athlético Club"],["M. Campana","LDU"]],
+    [["P. Preciado","Granada"],["R. Arboleda","São Paulo"],["X. Arreaga","Seattle"],["J. Hincapié","Leverkusen"],["A. Cifuentes","New York City"],["D. Palacios","Leverkusen"],["S. Vaca","Independiente"]],
+    [["C. Gruezo","Dallas"],["Á. Caicedo","Brighton"],["K. Rodríguez","Barcelona SC"],["J. Plata","Seattle"],["J. Sarmiento","Anderlecht"],["G. Corozo","Aucas"],["M. Méndez","Real Sociedad"]],
+    [["E. Valencia","LDU Quito"],["J. Caicedo","Chelsea"],["Gonzalo Plata","Sporting CP"],["J. Cabeza","Independiente"],["D. Rueda","Barcelona SC"],["F. Torres","Shakhtar"]]
+  )},
+
+  // ── GROUP F ──
+  {name:"নেদারল্যান্ডস",en:"Netherlands",flag:"🇳🇱",group:"F",squad:mkSquad(
+    [["Jasper Cillessen","NEC"],["Remko Pasveer","Ajax"],["Mark Flekken","Freiburg"]],
+    [["Virgil van Dijk","Liverpool"],["Matthijs de Ligt","Bayern Munich"],["Daley Blind","Ajax"],["Denzel Dumfries","Inter Milan"],["Nathan Aké","Man City"],["Stefan de Vrij","Inter Milan"],["Tyrell Malacia","Man Utd"]],
+    [["Frenkie de Jong","Barcelona"],["Georginio Wijnaldum","PSG"],["Davy Klaassen","Ajax"],["Teun Koopmeiners","Atalanta"],["Marten de Roon","Atalanta"],["Guus Til","Feyenoord"],["Ryan Gravenberch","Bayern Munich"]],
+    [["Memphis Depay","Atlético Madrid"],["Cody Gakpo","PSV"],["Steven Berghuis","Ajax"],["Wout Weghorst","Burnley"],["Noa Lang","Club Brugge"],["Donyell Malen","Dortmund"]]
+  )},
+  {name:"জাপান",en:"Japan",flag:"🇯🇵",group:"F",squad:mkSquad(
+    [["Shuichi Gonda","Shimizu"],["Eiji Kawashima","Strasbourg"],["Kosei Tani","Shonan Bellmare"]],
+    [["Hiroki Sakai","Urawa"],["Maya Yoshida","Sampdoria"],["Ko Itakura","Borussia MG"],["Yuto Nagatomo","FC Tokyo"],["Shogo Taniguchi","Kawasaki"],["Miki Yamane","Kawasaki"],["Takehiro Tomiyasu","Arsenal"]],
+    [["Wataru Endo","Stuttgart"],["Gaku Shibasaki","Leganes"],["Hidemasa Morita","Sporting CP"],["Junya Ito","Reims"],["Daichi Kamada","Eintracht"],["Ao Tanaka","Fortuna Düsseldorf"],["Kaoru Mitoma","Brighton"]],
+    [["Ritsu Doan","PSV"],["Takumi Minamino","Monaco"],["Ayase Ueda","Cercle Brugge"],["Koki Ogawa","Wolfsburg"],["Kyogo Furuhashi","Celtic"],["Yuya Osako","Vissel Kobe"]]
+  )},
+  {name:"তিউনিসিয়া",en:"Tunisia",flag:"🇹🇳",group:"F",squad:mkSquad(
+    [["A. Dahmen","Montpellier"],["B. Hassen","Valenciennes"],["M. Ben Chérifia","Espérance"]],
+    [["M. Talbi","Crotone"],["Y. Meriah","Espérance"],["D. Bronn","Galatasaray"],["A. Drager","Middlesbrough"],["W. Ifa","Espérance"],["R. Chaalali","Espérance"],["H. Laïfa","CS Sfaxien"]],
+    [["E. Khazri","Montpellier"],["H. Msakni","Lekhwiya"],["S. Ben Romdhane","Fenerbahçe"],["A. Laidouni","FC Emmen"],["M. Ben Hamida","Espérance"],["N. Skhiri","Eintracht"],["F. Ben Romdhane","Nantes"]],
+    [["Y. Msakni","Al Ahli"],["A. Abdi","Watford"],["I. Slimane","Espérance"],["H. Jaziri","Sivasspor"],["A. Tka","Club Africain"],["Z. El Houni","Espérance"]]
+  )},
+  {name:"সুইডেন",en:"Sweden",flag:"🇸🇪",group:"F",squad:mkSquad(
+    [["Robin Olsen","Aston Villa"],["Karl-Johan Johnsson","Guingamp"],["Andreas Linde","Molde"]],
+    [["Mikael Lustig","Celtic"],["Victor Lindelöf","Man Utd"],["Marcus Danielson","Djurgårdens"],["Ludwig Augustinsson","Sevilla"],["Filip Helander","Rangers"],["Emil Krafth","Newcastle"],["Joakim Nilsson","Arnhem"]],
+    [["Albin Ekdal","Sampdoria"],["Dejan Kulusevski","Juventus"],["Emil Forsberg","Leipzig"],["Viktor Claesson","Krasnodar"],["Kristoffer Olsson","Anderlecht"],["Jesper Karlsson","AZ"],["Mattias Svanberg","Wolfsburg"]],
+    [["Alexander Isak","Real Sociedad"],["Zlatan Ibrahimović","AC Milan"],["Marcus Berg","Al-Khor"],["Robin Quaison","Palermo"],["Jordan Larsson","Spartak"],["Linus Wahlqvist","NEC"]]
+  )},
+
+  // ── GROUP G ──
+  {name:"বেলজিয়াম",en:"Belgium",flag:"🇧🇪",group:"G",squad:mkSquad(
+    [["Thibaut Courtois","Real Madrid"],["Simon Mignolet","Club Brugge"],["Koen Casteels","Wolfsburg"]],
+    [["Toby Alderweireld","Al-Duhail"],["Jan Vertonghen","Anderlecht"],["Thomas Meunier","Dortmund"],["Arthur Theate","Rennes"],["Zeno Debast","Sporting CP"],["Timothy Castagne","Leicester"],["Brandon Mechele","Club Brugge"]],
+    [["Kevin De Bruyne","Man City"],["Axel Witsel","Atlético Madrid"],["Youri Tielemans","Aston Villa"],["Hans Vanaken","Club Brugge"],["Leandro Trossard","Arsenal"],["Charles De Ketelaere","Atalanta"],["Amadou Onana","Everton"]],
+    [["Romelu Lukaku","Inter Milan"],["Eden Hazard","Real Madrid"],["Dries Mertens","Galatasaray"],["Lois Openda","Lens"],["Jérémy Doku","Rennes"],["Loïs Openda","Lens"]]
+  )},
+  {name:"মিশর",en:"Egypt",flag:"🇪🇬",group:"G",squad:mkSquad(
+    [["Mohamed El-Shenawy","Al-Ahly"],["Ahmed Abou Gabal","Zamalek"],["Mohamed Sobhi","Pyramids"]],
+    [["Ahmed Hegazy","Al-Ittihad"],["Omar Kamal","Al-Ahly"],["Ahmed Fatouh","Al-Ahly"],["Akram Tawfik","Al-Ahly"],["Mohamed Abdel Monem","Pyramids"],["Ramy Rabia","Zamalek"],["Badr Benoun","AS FAR"]],
+    [["Tarek Hamed","Zamalek"],["Mohamed Elneny","Arsenal"],["Hamdi Fathi","Al-Ahly"],["Omar Marmoush","Wolfsburg"],["Ramadan Sobhi","Pyramids"],["Ahmed Sayed Zizo","Al-Ahly"],["Emam Ashour","Al-Qadsiah"]],
+    [["Mohamed Salah","Liverpool"],["Marwan Hamdy","Al-Ahly"],["Mostafa Mohamed","Nantes"],["Trezeguet","Trabzonspor"],["Ahmed Abdelkader","Al-Masry"],["Mahmoud Hassan","Istanbul Başakşehir"]]
+  )},
+  {name:"ইরান",en:"Iran",flag:"🇮🇷",group:"G",squad:mkSquad(
+    [["Alireza Beiranvand","Antwerp"],["Hossein Hosseini","Sepahan"],["Payam Niazmand","Esteghlal"]],
+    [["Sadegh Moharrami","Dinamo Zagreb"],["Majid Hosseini","Kayserispor"],["Morteza Pouraliganji","Al-Gharafa"],["Ehsan Hajsafi","Olympiacos"],["Milad Mohammadi","AEK Athens"],["Abolfazl Jalali","Persepolis"],["Ramin Rezaeian","Al-Ahli"]],
+    [["Saeid Ezatolahi","Anzhi"],["Ahmad Noorollahi","Persepolis"],["Alireza Jahanbakhsh","Feyenoord"],["Ali Gholizadeh","Charleroi"],["Saman Ghoddos","Brentford"],["Karim Ansarifard","Nottm Forest"],["Vahid Amiri","Persepolis"]],
+    [["Mehdi Taremi","Porto"],["Sardar Azmoun","Bayer Leverkusen"],["Allahyar Sayyadmanesh","Eastbourne"],["Reza Ghoochannejhad","VVV-Venlo"],["Kaveh Rezaei","Club Brugge"],["Ali Karimi","Bayern Munich"]]
+  )},
+  {name:"নিউজিল্যান্ড",en:"New Zealand",flag:"🇳🇿",group:"G",squad:mkSquad(
+    [["Stefan Marinovic","Vancouver"],["Max Crocombe","Rapid Wien"],["Oli Sail","Colorado Rapids"]],
+    [["Tommy Smith","Stoke City"],["Winston Reid","Brentford"],["Michael Boxall","Minnesota Utd"],["Tim Payne","Wellington Phoenix"],["Liberato Cacace","Empoli"],["Nando Pijnaker","Dundee"],["Cameron Devlin","Hearts"]],
+    [["Ryan Thomas","PEC Zwolle"],["Elijah Just","Vikingur"],["Moses Dyer","Strömsgodset"],["Clayton Lewis","Malmö"],["Alex Greive","Auckland City"],["Louis Fenton","Wellington Phoenix"],["Dane Ingham","Heart of Midlothian"]],
+    [["Chris Wood","Nottm Forest"],["Kosta Barbarouses","Seattle"],["Sarpreet Singh","Jahn Regensburg"],["Callan Elliot","Wellington Phoenix"],["Marko Stamenic","FC Copenhagen"],["Ben Old","Randers"]]
+  )},
+
+  // ── GROUP H ──
+  {name:"স্পেন",en:"Spain",flag:"🇪🇸",group:"H",squad:mkSquad(
+    [["Unai Simón","Athletic Club"],["David Raya","Arsenal"],["Robert Sánchez","Brighton"]],
+    [["Dani Carvajal","Real Madrid"],["Aymeric Laporte","Man City"],["Rodri","Man City"],["Jordi Alba","Barcelona"],["Hugo Guillamón","Valencia"],["Eric García","Barcelona"],["Alejandro Balde","Barcelona"]],
+    [["Pedri","Barcelona"],["Gavi","Barcelona"],["Carlos Soler","PSG"],["Koke","Atlético Madrid"],["Marco Asensio","PSG"],["Mikel Merino","Real Sociedad"],["Nico Williams","Athletic Club"]],
+    [["Álvaro Morata","Atlético Madrid"],["Ferrán Torres","Barcelona"],["Ansu Fati","Barcelona"],["Dani Olmo","Leipzig"],["Joselu","Real Madrid"],["Mikel Oyarzabal","Real Sociedad"]]
+  )},
+  {name:"কেপ ভার্দে",en:"Cape Verde",flag:"🇨🇻",group:"H",squad:mkSquad(
+    [["K. Mendes","Rayo Vallecano"],["V. Andrade","Feirense"],["L. Lima","CD Feirense"]],
+    [["R. Lima","Vitória SC"],["O. Tavares","Benfica"],["A. Fernandes","Vitória Guimarães"],["E. Costa","Paços de Ferreira"],["I. Lopes","Arouca"],["D. Almeida","GD Chaves"],["M. Varela","Feirense"]],
+    [["G. Tavares","Arsenal"],["W. Semedo","Club Brugge"],["J. Loiodice","Toulouse"],["D. Hopffer Almada","Man City"],["F. Vicente","Wolverhampton"],["K. Fernandes","Udinese"],["J. Andrade","Portimonense"]],
+    [["J. Lopes","Amiens"],["K. Varela","Benfica"],["R. Almada","CD Nacional"],["T. Djaló","Porto"],["V. Neves","Nacional"],["R. Andrade","Feirense"]]
+  )},
+  {name:"সৌদি আরব",en:"Saudi Arabia",flag:"🇸🇦",group:"H",squad:mkSquad(
+    [["Mohammed Al-Owais","Al-Hilal"],["Fawaz Al-Qarni","Al-Qadsiah"],["Yasser Al-Mosailem","Al-Nassr"]],
+    [["Saud Abdulhamid","Al-Hilal"],["Ali Al-Bulayhi","Al-Hilal"],["Abdulelah Al-Amri","Al-Nassr"],["Hassan Tambakti","Al-Hilal"],["Sultan Al-Ghandi","Al-Taawon"],["Mohammad Al-Burayk","Al-Hilal"],["Saleh Al-Shehri","Al-Hilal"]],
+    [["Salem Al-Dawsari","Al-Hilal"],["Riyadh Sharahili","Al-Ahli"],["Sami Al-Najei","Al-Nassr"],["Mohammed Kanno","Al-Hilal"],["Ali Al-Hassan","Al-Qadsiah"],["Nasser Al-Dawsari","Al-Hilal"],["Abdulrahman Al-Aboud","Al-Ittifaq"]],
+    [["Firas Al-Buraikan","Al-Fateh"],["Hattan Bahebri","Al-Hilal"],["Saleh Al-Shehri","Al-Hilal"],["Abdullah Al-Hamdan","Al-Hilal"],["Moustafa Al-Bassas","Montpellier"],["Omar Khribin","Al-Hilal"]]
+  )},
+  {name:"উরুগুয়ে",en:"Uruguay",flag:"🇺🇾",group:"H",squad:mkSquad(
+    [["S. Rochet","Independiente"],["M. Muslera","Galatasaray"],["A. Pereira","Nacional"]],
+    [["R. Araujo","Barcelona"],["J. Giménez","Atlético Madrid"],["M. Olivera","Napoli"],["S. Coates","Sporting CP"],["F. Machado","Benfica"],["J. Varela","Fenerbahçe"],["R. Torres","Villarreal"]],
+    [["L. Torreira","Galatasaray"],["F. Valverde","Real Madrid"],["R. Bentancur","Tottenham"],["G. De Arrascaeta","Flamengo"],["M. Ugarte","PSG"],["A. Canobbio","Watford"],["N. Nández","Cagliari"]],
+    [["L. Suárez","Inter Miami"],["D. Núñez","Liverpool"],["E. Cavani","Valencia"],["M. Gómez","Rayo Vallecano"],["F. Torres","Monaco"],["J. Torres","Boca Juniors"]]
+  )},
+
+  // ── GROUP I ──
+  {name:"ফ্রান্স",en:"France",flag:"🇫🇷",group:"I",squad:mkSquad(
+    [["Hugo Lloris","Tottenham"],["Steve Mandanda","Rennes"],["Alphonse Areola","West Ham"]],
+    [["Benjamin Pavard","Bayern Munich"],["Raphaël Varane","Man Utd"],["Presnel Kimpembe","PSG"],["Théo Hernández","AC Milan"],["Lucas Hernández","Bayern Munich"],["William Saliba","Arsenal"],["Jonathan Clauss","Marseille"]],
+    [["N'Golo Kanté","Chelsea"],["Aurélien Tchouaméni","Real Madrid"],["Adrien Rabiot","Juventus"],["Antoine Griezmann","Atlético Madrid"],["Kingsley Coman","Bayern Munich"],["Christopher Nkunku","Leipzig"],["Youssouf Fofana","Monaco"]],
+    [["Kylian Mbappé","PSG"],["Olivier Giroud","AC Milan"],["Marcus Thuram","Mönchengladbach"],["Randal Kolo Muani","Eintracht"],["Ousmane Dembélé","Barcelona"],["Camavinga","Real Madrid"]]
+  )},
+  {name:"সেনেগাল",en:"Senegal",flag:"🇸🇳",group:"I",squad:mkSquad(
+    [["Édouard Mendy","Chelsea"],["Alfred Gomis","Rennes"],["Seny Dieng","Middlesbrough"]],
+    [["Kalidou Koulibaly","Chelsea"],["Abdou Diallo","Leipzig"],["Youssouf Sabaly","Real Betis"],["Ismail Jakobs","Monaco"],["Formose Mendy","Nantes"],["Saliou Ciss","Nancy"],["Fodé Ballo-Touré","AC Milan"]],
+    [["Idrissa Gueye","Everton"],["Cheikhou Kouyaté","Crystal Palace"],["Nampalys Mendy","Leicester"],["Pape Matar Sarr","Tottenham"],["Moussa Niakhaté","Nottm Forest"],["Krepin Diatta","Monaco"],["Habib Diallo","Strasbourg"]],
+    [["Sadio Mané","Bayern Munich"],["Ismaila Sarr","Watford"],["Boulaye Dia","Salernitana"],["Nicolas Jackson","Chelsea"],["Iliman Ndiaye","Marseille"],["Mamadou Loum","Middlesbrough"]]
+  )},
+  {name:"নরওয়ে",en:"Norway",flag:"🇳🇴",group:"I",squad:mkSquad(
+    [["Ørjan Nyland","Brentford"],["Sondre Rossbach","Bodø/Glimt"],["Matz Sels","Nottm Forest"]],
+    [["Omar Elabdellaoui","Galatasaray"],["Stefan Strandberg","Rubin Kazan"],["Leo Skiri Østigård","Napoli"],["Birger Meling","Nantes"],["Stian Rode Gregersen","Aarhus"],["Kristoffer Ajer","Brentford"],["Fredrik Bjørkan","Bodø/Glimt"]],
+    [["Morten Thorsby","Sampdoria"],["Mathias Normann","Norwich"],["Fredrik Aursnes","Feyenoord"],["Alexander Sørloth","RB Leipzig"],["Sander Berge","Burnley"],["Stefan Johansen","QPR"],["Markus Henriksen","Tromsø"]],
+    [["Erling Haaland","Man City"],["Joshua King","Watford"],["Ola Solbakken","Bodø/Glimt"],["Kristian Thorstvedt","Sassuolo"],["Jackob Laursen","Silkeborg"],["Havard Nielsen","Greuther Fürth"]]
+  )},
+  {name:"ইরাক",en:"Iraq",flag:"🇮🇶",group:"I",squad:mkSquad(
+    [["Jalal Hassan","Al-Zawraa"],["Mohammed Hameed","Al-Quwa Al-Jawiya"],["Doraid Radhi","Al-Naft"]],
+    [["Ali Adnan","Udinese"],["Saad Abdul Amir","Al-Zawraa"],["Wisam Ali","Al-Quwa"],["Hussein Ali","Al-Naft"],["Rebin Sulaka","AIK"],["Awder Jawhar","Al-Quwa"],["Tariq Ali","Al-Quwa"]],
+    [["Amjad Attwan","Al-Quwa Al-Jawiya"],["Alaa Abbas","Al-Zawraa"],["Safaa Hadi","Al-Zawraa"],["Justin Meram","Columbus Crew"],["Ahmed Yasin","Hull City"],["Hammid Ahmed","Erbil"],["Bassim Abbas","Al-Karkh"]],
+    [["Mohanad Ali","Al-Quwa Al-Jawiya"],["Saad Natiq","Al-Shorta"],["Amir Al-Ammari","Erbil"],["Karrar Jassim","Al-Zawraa"],["Ahmed Ibrahim","Al-Najaf"],["Omar Khribin","Al-Hilal"]]
+  )},
+
+  // ── GROUP J ──
+  {name:"আর্জেন্টিনা",en:"Argentina",flag:"🇦🇷",group:"J",squad:mkSquad(
+    [["Emiliano Martínez","Aston Villa"],["Gerónimo Rulli","Ajax"],["Franco Armani","River Plate"]],
+    [["Nahuel Molina","Atlético Madrid"],["Cristian Romero","Tottenham"],["Lisandro Martínez","Man Utd"],["Nicolás Otamendi","Benfica"],["Nicolás Tagliafico","Lyon"],["Marcos Acuña","Sevilla"],["Germán Pezzella","Real Betis"]],
+    [["Rodrigo De Paul","Atlético Madrid"],["Leandro Paredes","Juventus"],["Alexis Mac Allister","Brighton"],["Enzo Fernández","Benfica"],["Giovani Lo Celso","Villarreal"],["Exequiel Palacios","Leverkusen"],["Guido Rodríguez","Real Betis"]],
+    [["Lionel Messi","Inter Miami"],["Lautaro Martínez","Inter Milan"],["Ángel Di María","Juventus"],["Paulo Dybala","Roma"],["Julián Álvarez","Man City"],["Alejandro Garnacho","Man Utd"]]
+  )},
+  {name:"আলজেরিয়া",en:"Algeria",flag:"🇩🇿",group:"J",squad:mkSquad(
+    [["Raïs M'Bolhi","Al-Ettifaq"],["Alexandre Oukidja","Metz"],["Youcef Gaouaoui","USM Alger"]],
+    [["Aissa Mandi","Villarreal"],["Djamel Benlamri","Lyon"],["Ramy Bensebaini","Mönchengladbach"],["Mehdi Zeffane","Rennes"],["Abdelkader Bedrane","Olympique Médéa"],["Mohamed Fares","Torino"],["Réda Halaimia","USM Alger"]],
+    [["Ismaël Bennacer","AC Milan"],["Sofiane Feghouli","Galatasaray"],["Adlène Guedioura","Nottm Forest"],["Haris Belkebla","Brest"],["Riyad Mahrez","Man City"],["Nabil Bentaleb","Newcastle"],["Hicham Boudaoui","Nice"]],
+    [["Baghdad Bounedjah","Al-Sadd"],["Islam Slimani","Monaco"],["Youcef Belaïli","Brest"],["Sofiane Bendebka","USM Alger"],["Amir Sayoud","USM Alger"],["Andy Delort","Nice"]]
+  )},
+  {name:"অস্ট্রিয়া",en:"Austria",flag:"🇦🇹",group:"J",squad:mkSquad(
+    [["Alexander Schlager","LASK"],["Patrick Pentz","Anderlecht"],["Daniel Bachmann","Watford"]],
+    [["Stefan Posch","Hoffenheim"],["Gernot Trauner","Feyenoord"],["David Alaba","Real Madrid"],["Phillipp Mwene","Mainz"],["Philipp Lienhart","Freiburg"],["Marco Friedl","Werder Bremen"],["Andreas Weimann","Bristol City"]],
+    [["Konrad Laimer","Bayern Munich"],["Florian Grillitsch","Ajax"],["Marcel Sabitzer","Bayern Munich"],["Valentino Lazaro","Torino"],["Xaver Schlager","Wolfsburg"],["Nicolas Seiwald","RB Salzburg"],["Christoph Baumgartner","Hoffenheim"]],
+    [["Marko Arnautovic","Inter Milan"],["Sasa Kalajdzic","Stuttgart"],["Michael Gregoritsch","Freiburg"],["Ercan Kara","Rapid Wien"],["Patrick Wimmer","Wolfsburg"],["Husein Balic","LASK"]]
+  )},
+  {name:"জর্ডান",en:"Jordan",flag:"🇯🇴",group:"J",squad:mkSquad(
+    [["Yazeed Abas","Al-Wihdat"],["Mahmoud Shuqeir","Al-Wehdat"],["Amer Shafi","Nottm Forest"]],
+    [["Yazan Al-Naimat","Al-Faisaly"],["Mahmoud Shuqeir","Al-Wehdat"],["Belal Khaled","Al-Ramtha"],["Mohammad Ahmad","Ittihad Irbid"],["Khaled Al-Sahawneh","Al-Wihdat"],["Mahmoud Almardi","Al-Jazeera"],["Musa Atiyat","Al-Wihdat"]],
+    [["Baha' Faisal","Al-Wihdat"],["Nour Mansour","Al-Jazeera"],["Musa Adnane","Al-Faisaly"],["Ahmad Hayel","Al-Wihdat"],["Odai Al-Saify","Al-Jazeera"],["Yousef Musa","Al-Ramtha"],["Hashem Rosan","Al-Wihdat"]],
+    [["Mousa Al-Taamari","Montpellier"],["Ahmad Ibrahim","Al-Wihdat"],["Ehsan Haddad","Al-Faisaly"],["Mohammad Al-Khalili","Al-Wihdat"],["Islam Batran","Pyramids"],["Yazan Abu Aisheh","Al-Jazeera"]]
+  )},
+
+  // ── GROUP K ──
+  {name:"পর্তুগাল",en:"Portugal",flag:"🇵🇹",group:"K",squad:mkSquad(
+    [["Rui Patrício","Roma"],["José Sá","Wolves"],["Diogo Costa","Porto"]],
+    [["João Cancelo","Barcelona"],["Rúben Dias","Man City"],["Pepe","Porto"],["Nuno Mendes","PSG"],["Danilo Pereira","PSG"],["Gonçalo Inácio","Sporting CP"],["Diogo Dalot","Man Utd"]],
+    [["Bruno Fernandes","Man Utd"],["Bernardo Silva","Man City"],["João Moutinho","Wolves"],["Vitinha","PSG"],["Matheus Nunes","Sporting CP"],["Otávio","Porto"],["João Palhinha","Fulham"]],
+    [["Cristiano Ronaldo","Al-Nassr"],["Gonçalo Ramos","Benfica"],["Rafael Leão","AC Milan"],["João Félix","Chelsea"],["André Silva","Leipzig"],["Diogo Jota","Liverpool"]]
+  )},
+  {name:"উজবেকিস্তান",en:"Uzbekistan",flag:"🇺🇿",group:"K",squad:mkSquad(
+    [["Abduvohid Nishonov","Pakhtakor"],["Timur Shamsiyev","Lokomotiv T"],["Ismoil Ergashev","Pakhtakor"]],
+    [["Khurshid Makhmudov","Pakhtakor"],["Jasurbek Yakhshiboyev","Pakhtakor"],["Sherzod Nasrullayev","Lokomotiv"],["Odil Ahmedov","Pakhtakor"],["Nodir Tursunov","Bunyodkor"],["Farrukh Tashkentov","Pakhtakor"],["Jahongir Sidikov","Navbahor"]],
+    [["Otabek Shukurov","Pakhtakor"],["Jamshid Iskanderov","Pakhtakor"],["Dostonbek Khamdamov","Pakhtakor"],["Bobur Abdixoliqov","Bunyodkor"],["Jaloliddin Masharipov","Pakhtakor"],["Doston Orinov","Nasaf"],["Abbosbek Fayzullayev","Red Bull Salzburg"]],
+    [["Eldor Shomurodov","Roma"],["Aziz Ganiev","Pakhtakor"],["Akbar Isoqov","Bunyodkor"],["Husan Kholmatov","AGMK"],["Shamsiddin Karimov","Pakhtakor"],["Ilhomjon Hamrobekov","Nasaf"]]
+  )},
+  {name:"কলম্বিয়া",en:"Colombia",flag:"🇨🇴",group:"K",squad:mkSquad(
+    [["David Ospina","Al-Nassr"],["Kevin Mier","Udinese"],["Camilo Vargas","Atlas"]],
+    [["Santiago Arias","Leverkusen"],["Davinson Sánchez","Tottenham"],["Yerri Mina","Everton"],["Johan Mojica","Elche"],["Stefan Medina","Monterrey"],["Jhon Lucumí","Bologna"],["William Tesillo","León"]],
+    [["Wilmar Barrios","Zenit"],["Juan Cuadrado","Juventus"],["Mateus Uribe","Porto"],["James Rodríguez","Everton"],["Luis Díaz","Porto"],["Sebastián Villa","Boca Juniors"],["Daniel Muñoz","Genk"]],
+    [["Radamel Falcao","Rayo Vallecano"],["Rafael Santos Borré","Eintracht"],["Miguel Borja","River Plate"],["Duván Zapata","Atalanta"],["Jhon Córdoba","Krasnodar"],["Jhon Jáder Durán","Aston Villa"]]
+  )},
+  {name:"কঙ্গো DR",en:"DR Congo",flag:"🇨🇩",group:"K",squad:mkSquad(
+    [["Joël Kiassumbua","Beerschot"],["Lionel Mpasi","TP Mazembe"],["Jonas Losomba","AS V.Club"]],
+    [["Chancel Mbemba","Porto"],["Marcel Tisserand","Fenerbahçe"],["Merveille Bostadi","Anderlecht"],["Arthur Masuaku","West Ham"],["Nonda Ilunga","TP Mazembe"],["Christian Luyindama","Galatasaray"],["Issa Kabongo","Standard Liège"]],
+    [["Neeskens Kebano","Fulham"],["Cédric Bakambu","Marseille"],["Yannick Bolasie","Middlesbrough"],["Paul-José M'poku","Standard Liège"],["Edo Kayembe","Watford"],["Gaël Kakuta","Lens"],["Jordan Lukaku","Anderlecht"]],
+    [["Dieumerci Mbokani","Club Brugge"],["Britt Assombalonga","Middlesbrough"],["Christian Kabongo","Osmanlıspor"],["Jonathan Bolingi","Oud-Heverlee"],["Jean-Marc Makusu","TP Mazembe"],["Diosnel Campos","Lugano"]]
+  )},
+
+  // ── GROUP L ──
+  {name:"ইংল্যান্ড",en:"England",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",group:"L",squad:mkSquad(
+    [["Jordan Pickford","Everton"],["Nick Pope","Newcastle"],["Aaron Ramsdale","Arsenal"]],
+    [["Trent Alexander-Arnold","Liverpool"],["Harry Maguire","Man Utd"],["John Stones","Man City"],["Luke Shaw","Man Utd"],["Kieran Trippier","Newcastle"],["Ben White","Arsenal"],["Marc Guéhi","Crystal Palace"]],
+    [["Declan Rice","West Ham"],["Jude Bellingham","Real Madrid"],["Mason Mount","Chelsea"],["Phil Foden","Man City"],["Kalvin Phillips","Leeds"],["Jordan Henderson","Liverpool"],["James Ward-Prowse","Southampton"]],
+    [["Harry Kane","Bayern Munich"],["Raheem Sterling","Chelsea"],["Marcus Rashford","Man Utd"],["Bukayo Saka","Arsenal"],["Jack Grealish","Man City"],["Callum Wilson","Newcastle"]]
+  )},
+  {name:"ক্রোয়েশিয়া",en:"Croatia",flag:"🇭🇷",group:"L",squad:mkSquad(
+    [["Dominik Livaković","Dinamo Zagreb"],["Ivica Ivušić","Osijek"],["Simon Sluga","Luton Town"]],
+    [["Šime Vrsaljko","Atlético Madrid"],["Dejan Lovren","Zenit"],["Joško Gvardiol","Leipzig"],["Borna Sosa","Stuttgart"],["Josip Juranović","Celtic"],["Duje Ćaleta-Car","Marseille"],["Borna Barisić","Rangers"]],
+    [["Luka Modrić","Real Madrid"],["Mateo Kovačić","Man City"],["Marcelo Brozović","Inter Milan"],["Ivan Perišić","Tottenham"],["Mario Pašalić","Atalanta"],["Lovro Majer","Stade Rennais"],["Nikola Vlašić","West Ham"]],
+    [["Andrej Kramarić","Hoffenheim"],["Bruno Petković","Dinamo Zagreb"],["Ante Budimir","Osasuna"],["Mislav Oršić","Celtic"],["Marko Livaja","Hajduk Split"],["Josip Brekalo","Wolfsburg"]]
+  )},
+  {name:"ঘানা",en:"Ghana",flag:"🇬🇭",group:"L",squad:mkSquad(
+    [["Lawrence Ati-Zigi","St. Gallen"],["Richard Ofori","Maritzburg"],["Razak Abalora","FK Čukarički"]],
+    [["Tariqe Fosu","Stoke City"],["Alexander Djiku","Strasbourg"],["Daniel Amartey","Leicester"],["Gideon Mensah","Bordeaux"],["Abdul Baba Rahman","Schalke"],["Joseph Aidoo","Celta Vigo"],["Kasim Nuhu","Young Boys"]],
+    [["Thomas Partey","Arsenal"],["Iddrisu Baba","Mallorca"],["Mohammed Kudus","Ajax"],["André Ayew","Al Sadd"],["Jordan Ayew","Crystal Palace"],["Daniel-Kofi Kyereh","St. Pauli"],["Salis Abdul Samed","Lens"]],
+    [["Antoine Semenyo","Bristol City"],["Inaki Williams","Athletic Club"],["Richmond Boakye-Yiadom","Slovan"],["Kamaldeen Sulemana","Stade Rennais"],["Osman Bukari","FK Roter Stern"],["Emmanuel Gyasi","Spezia"]]
+  )},
+  {name:"পানামা",en:"Panama",flag:"🇵🇦",group:"L",squad:mkSquad(
+    [["Luis Mejía","Independiente"],["José Calderón","Municipal"],["Orlando Mosquera","Chorrillo"]],
+    [["Azmahar Ariano","Chorrillo"],["Eric Davis","Municipal"],["Fidel Escobar","New England"],["Harold Cummings","Columbus Crew"],["Édgar Yoel Bárcenas","Al-Ittifaq"],["Andrés Andrade","Independiente"],["Michael Murillo","Anderlecht"]],
+    [["Armando Cooper","Olimpia"],["Alberto Quintero","Universitario"],["Anibal Godoy","Nashville"],["Adalberto Carrasquilla","Real Salt Lake"],["César Blackman","Deportivo Cali"],["José Fajardo","Atlanta Utd"],["Aníbal Godoy","Nashville"]],
+    [["Rolando Blackburn","Nacional"],["Adolfo Machado","Houston Dynamo"],["Gabriel Torres","Al-Kuwait"],["Ismael Díaz","Porto"],["José Fajardo","Atlanta Utd"],["Cecilio Waterman","Most Boys"]]
+  )},
 ];
 
 function WcFixtureCard({ m }) {
@@ -835,12 +1133,79 @@ function SchedulePage() {
   );
 }
 
+const POS_COLOR = { GK:"#f59e0b", DF:"#3b82f6", MF:"#10b981", FW:"#ef4444" };
+const POS_LABEL = { GK:"গোলরক্ষক", DF:"রক্ষণ", MF:"মিডফিল্ড", FW:"আক্রমণ" };
+
+function SquadModal({ team, onClose }) {
+  const [posFilter, setPosFilter] = useState("সব");
+  const positions = ["সব","GK","DF","MF","FW"];
+  const filtered = posFilter==="সব" ? team.squad : team.squad.filter(p=>p.pos===posFilter);
+  return (
+    <div onClick={e=>e.target===e.currentTarget&&onClose()}
+      style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.93)",zIndex:999,display:"flex",alignItems:"flex-end",justifyContent:"center",padding:"0"}}>
+      <div style={{background:"#0d1b3e",border:"1px solid #1e3a5f",borderRadius:"20px 20px 0 0",width:"100%",maxWidth:520,maxHeight:"88vh",overflowY:"auto",animation:"zoomIn 0.2s ease"}}>
+        {/* Header */}
+        <div style={{background:"linear-gradient(135deg,#0a1628,#1e3a5f)",padding:"16px 18px 12px",position:"sticky",top:0,zIndex:10,borderBottom:"1px solid #1e3a5f"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:10}}>
+            <span style={{fontSize:36}}>{team.flag}</span>
+            <div style={{flex:1}}>
+              <div style={{color:"#f59e0b",fontWeight:900,fontSize:16}}>{team.name}</div>
+              <div style={{color:"#475569",fontSize:12}}>{team.en} · গ্রুপ {team.group} · {bn(team.squad?.length||0)} জন</div>
+            </div>
+            <button onClick={onClose} style={{background:"#1e3a5f",color:"#94a3b8",width:32,height:32,borderRadius:"50%",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+          </div>
+          {/* Position filter */}
+          <div style={{display:"flex",gap:6,overflowX:"auto"}} className="ns">
+            {positions.map(p=>(
+              <button key={p} onClick={()=>setPosFilter(p)}
+                style={{background:posFilter===p?(POS_COLOR[p]||"#f59e0b"):"#0a1628",
+                  color:posFilter===p?"#fff":"#64748b",
+                  border:"1px solid "+(posFilter===p?(POS_COLOR[p]||"#f59e0b"):"#1e3a5f"),
+                  borderRadius:20,padding:"4px 12px",fontSize:11,fontWeight:700,whiteSpace:"nowrap",transition:"all 0.2s"}}>
+                {p==="সব"?"সব খেলোয়াড়":POS_LABEL[p]}
+                {p!=="সব"&&<span style={{marginLeft:4,opacity:0.8}}>{bn(team.squad.filter(x=>x.pos===p).length)}</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Player list */}
+        <div style={{padding:"10px 14px 20px"}}>
+          {["GK","DF","MF","FW"].map(pos=>{
+            const players = filtered.filter(p=>p.pos===pos);
+            if(!players.length) return null;
+            return (
+              <div key={pos} style={{marginBottom:12}}>
+                <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6}}>
+                  <span style={{background:POS_COLOR[pos]+"22",color:POS_COLOR[pos],fontSize:10,padding:"2px 10px",borderRadius:20,fontWeight:900}}>{POS_LABEL[pos]}</span>
+                  <div style={{flex:1,height:1,background:"#1e3a5f"}}/>
+                  <span style={{color:"#334155",fontSize:10}}>{bn(players.length)} জন</span>
+                </div>
+                {players.map((p,i)=>(
+                  <div key={i} style={{display:"flex",alignItems:"center",gap:10,padding:"7px 8px",borderRadius:8,background:i%2?"rgba(255,255,255,0.02)":"transparent",marginBottom:2}}>
+                    <span style={{background:POS_COLOR[pos]+"18",color:POS_COLOR[pos],fontSize:9,fontWeight:900,padding:"2px 6px",borderRadius:6,minWidth:24,textAlign:"center"}}>{pos}</span>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{color:"#e2e8f0",fontSize:13,fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.n}</div>
+                      <div style={{color:"#475569",fontSize:10,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{p.c}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function GroupsPage() {
   const [g, setG] = useState("A");
+  const [selTeam, setSelTeam] = useState(null);
   const grps = "ABCDEFGHIJKL".split("");
   const teams = WC_TEAMS.filter(t=>t.group===g);
   return (
     <div style={{animation:"fadeUp 0.25s ease"}}>
+      {selTeam && <SquadModal team={selTeam} onClose={()=>setSelTeam(null)}/>}
       <div style={{overflowX:"auto",paddingBottom:4,marginBottom:14}} className="ns">
         <div style={{display:"flex",gap:6,width:"max-content"}}>
           {grps.map(gr=>(
@@ -854,17 +1219,25 @@ function GroupsPage() {
         </div>
       </div>
       <div style={{background:"#0f1e35",border:"1px solid #1e3a5f",borderRadius:14,overflow:"hidden"}}>
-        <div style={{padding:"12px 16px",borderBottom:"1px solid #1e3a5f",color:"#f59e0b",fontWeight:700}}>
-          গ্রুপ {g} — {bn(teams.length)} দল
+        <div style={{padding:"12px 16px",borderBottom:"1px solid #1e3a5f",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+          <span style={{color:"#f59e0b",fontWeight:700}}>গ্রুপ {g} — {bn(teams.length)} দল</span>
+          <span style={{color:"#475569",fontSize:11}}>দল ট্যাপ করুন → স্কোয়াড</span>
         </div>
         {teams.map((t,i)=>(
-          <div key={i} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",borderBottom:i<teams.length-1?"1px solid #0a1628":"none",background:i%2?"rgba(255,255,255,0.01)":"transparent"}}>
+          <div key={i} onClick={()=>setSelTeam(t)} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 16px",borderBottom:i<teams.length-1?"1px solid #0a1628":"none",background:i%2?"rgba(255,255,255,0.02)":"transparent",cursor:"pointer",transition:"background 0.15s"}}>
             <span style={{fontSize:30}}>{t.flag}</span>
             <div style={{flex:1}}>
               <div style={{color:"#e2e8f0",fontWeight:700}}>{t.name}</div>
-              <div style={{color:"#475569",fontSize:12}}>{t.en}</div>
+              <div style={{color:"#475569",fontSize:11}}>{t.en}</div>
             </div>
-            <Chip color="#3b82f6">গ্রুপ {t.group}</Chip>
+            <div style={{display:"flex",gap:4,alignItems:"center"}}>
+              {["GK","DF","MF","FW"].map(pos=>(
+                <span key={pos} style={{background:POS_COLOR[pos]+"18",color:POS_COLOR[pos],fontSize:9,padding:"1px 5px",borderRadius:4,fontWeight:700}}>
+                  {pos} {bn(t.squad?.filter(p=>p.pos===pos).length||0)}
+                </span>
+              ))}
+              <span style={{color:"#3b82f6",fontSize:12,marginLeft:4}}>→</span>
+            </div>
           </div>
         ))}
       </div>
